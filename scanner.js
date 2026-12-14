@@ -432,7 +432,7 @@ function showBreakdown({ months, categories, skipped }) {
 
   $("budgetResult").innerHTML = html;
   $("budgetStatus").textContent = `Showing ${monthKeys.length} month${monthKeys.length > 1 ? "s" : ""}.` +
-    (skipped ? ` ${skipped} row${skipped > 1 ? "s" : ""} without a date or price were left out.` : "");
+    (skipped ? ` Left out ${skipped} row${skipped > 1 ? "s" : ""} with no date or price.` : "");
   $("budgetDownloadBtn").hidden = false;
 }
 
@@ -448,6 +448,17 @@ $("budgetFile").addEventListener("change", async e => {
     console.error(err);
   }
   e.target.value = "";
+});
+
+// Example data so the breakdown can be shown without a file
+$("budgetSampleBtn").addEventListener("click", () => {
+  const sample = [
+    ["2026-10-04", "Food", 42.10], ["2026-10-12", "Toiletries", 18.45], ["2026-10-20", "Clothes", 35.00], ["2026-10-28", "Extras", 12.99],
+    ["2026-11-02", "Food", 55.30], ["2026-11-15", "Toiletries", 9.80], ["2026-11-22", "Extras", 27.50],
+    ["2026-12-01", "Food", 38.75], ["2026-12-09", "Clothes", 64.00], ["2026-12-14", "Toiletries", 11.78], ["2026-12-14", "Extras", 20.24]
+  ].map(([Date, Category, Price]) => ({ Date, Category, Price }));
+  showBreakdown(buildBreakdown(sample));
+  $("budgetStatus").textContent += " (example data)";
 });
 
 $("budgetDownloadBtn").addEventListener("click", () => {
