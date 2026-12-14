@@ -69,17 +69,17 @@
     .row { justify-content: center; }
     table, th, td { text-align: left; }
     /* Home page layout: name on top, problem on the left, two cards on the right */
-    main.home { max-width: 1150px; text-align: left; padding-top: 3.5rem; }
+    main.home { max-width: 1150px; text-align: left; padding-top: 2rem; padding-bottom: 2rem; }
     .title-row {
       display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.5rem 2rem;
-      border-bottom: 3px solid #722F37; padding-bottom: 0.6rem; margin-bottom: 2.5rem;
+      border-bottom: 3px solid #722F37; padding-bottom: 0.6rem; margin-bottom: 1.5rem;
     }
     .title-row h1 { font-size: 4rem; line-height: 1; color: #722F37; text-align: left; }
     .course { font-size: 1.4rem; color: #000; }
     .columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2.5rem; align-items: start; }
-    .block { border-left: 5px solid #A95C68; padding: 0.2rem 0 0.2rem 1.4rem; margin-bottom: 1.75rem; }
-    .label { color: #A95C68; font-weight: 700; font-size: 1.15rem; }
-    .text { font-style: italic; color: #000; font-size: 1.15rem; }
+    .block { border-left: 5px solid #A95C68; padding: 0.1rem 0 0.1rem 1.1rem; margin-bottom: 1rem; }
+    .label { color: #A95C68; font-weight: 700; font-size: 1rem; }
+    .text { font-style: italic; color: #000; font-size: 0.92rem; line-height: 1.45; }
     .side { display: flex; flex-direction: column; gap: 1.5rem; }
     .big-card {
       display: flex; flex-direction: column; gap: 0.4rem;
@@ -89,8 +89,7 @@
     .big-card:hover { transform: translateY(-3px); }
     .big-card.solution { background: #A95C68; }
     .big-card.takeaways { background: #722F37; }
-    .card-number { font-weight: 700; font-size: 1.05rem; opacity: 0.9; }
-    .card-title { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
+        .card-title { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
     .card-text { font-size: 1.2rem; }
     @media (max-width: 800px) {
       .columns { grid-template-columns: 1fr; }
@@ -126,12 +125,10 @@
       <!-- RIGHT: two cards -->
       <div class="side">
         <a class="big-card solution" href="scanner.html">
-          <span class="card-number">Card 1</span>
           <span class="card-title">The solution &rarr;</span>
           <span class="card-text">Opens the Receipt Scanner. Scan a receipt, sort it into categories, and send it to Excel.</span>
         </a>
         <a class="big-card takeaways" href="takeaways.html">
-          <span class="card-number">Card 2</span>
           <span class="card-title">Takeaways &rarr;</span>
           <span class="card-text">How it was used, whether it worked, and what I changed after testing.</span>
         </a>
