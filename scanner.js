@@ -40,12 +40,28 @@ const SKIP_WORDS = [
   "auth", "approved", "rounding"
 ];
 
+// ---------- Your own categories ----------
+// Categories you add on the page are saved in this browser (localStorage),
+// so they are still there the next time you open the scanner.
+let customCategories = JSON.parse(localStorage.getItem("customCategories") || "{}");
+
+function saveCustomCategories() {
+  localStorage.setItem("customCategories", JSON.stringify(customCategories));
+}
+
+// Every category name, in order: built-in ones, your own, then Extras last
+function allCategoryNames() {
+  return [...Object.keys(CATEGORIES), ...Object.keys(customCategories), "Extras"];
+}
+
 function categorize(itemName) {
   const name = itemName.toLowerCase();
-  for (const category in CATEGORIES) {
-    for (const word of CATEGORIES[category]) {
+  const lists = { ...customCategories, ...CATEGORIES }; // your categories are checked first
+  for (const category in lists) {
+    for (const word of lists[category]) {
       // \b means the keyword must start a word, so "oat" matches "OATMEAL" but not "COAT"
-      if (new RegExp("\\b" + word.trim()).test(name)) return category;
+      const safeWord = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (safeWord && new RegExp("\\b" + safeWord).test(name)) return category;
     }
   }
   return "Extras";
@@ -142,7 +158,7 @@ function useText(text) {
 function render() {
   const tbody = $("itemsBody");
   tbody.innerHTML = "";
-  const options = [...Object.keys(CATEGORIES), "Extras"];
+  const options = allCategoryNames();
 
   items.forEach((item, i) => {
     const row = document.createElement("tr");
@@ -174,9 +190,15 @@ $("itemsBody").addEventListener("click", e => {
   }
 });
 
+function emptyTotals() {
+  const totals = {};
+  allCategoryNames().forEach(c => { totals[c] = 0; });
+  return totals;
+}
+
 function totalsByCategory() {
-  const totals = { Food: 0, Toiletries: 0, Clothes: 0, Extras: 0 };
-  items.forEach(item => { totals[item.category] += item.price; });
+  const totals = emptyTotals();
+  items.forEach(item => { totals[item.category] = (totals[item.category] || 0) + item.price; });
   return totals;
 }
 
@@ -204,10 +226,10 @@ function receiptRows() {
 // Add up every row in the Items sheet by category and (re)write the Summary sheet
 function updateSummary(book) {
   const allRows = XLSX.utils.sheet_to_json(book.Sheets["Items"]);
-  const totals = { Food: 0, Toiletries: 0, Clothes: 0, Extras: 0 };
+  const totals = emptyTotals();
   allRows.forEach(row => {
-    const category = totals.hasOwnProperty(row.Category) ? row.Category : "Extras";
-    totals[category] += Number(row.Price) || 0;
+    const category = row.Category || "Extras";
+    totals[category] = (totals[category] || 0) + (Number(row.Price) || 0);
   });
   const summaryRows = Object.entries(totals).map(([c, t]) => ({ Category: c, Total: Number(t.toFixed(2)) }));
   summaryRows.push({ Category: "All items", Total: Number(Object.values(totals).reduce((a, b) => a + b, 0).toFixed(2)) });
@@ -278,4 +300,51 @@ $("excelInput").addEventListener("change", async e => {
   e.target.value = "";
 });
 
+// ---------- Adding and removing your own categories ----------
+function renderCustomList() {
+  const names = Object.keys(customCategories);
+  $("customList").innerHTML = names.length
+    ? "Your categories: " + names.map(n => {
+        const words = customCategories[n].join(", ");
+        return `<span class="chip" title="${words ? "Keywords: " + words : "No keywords"}">${n}
+          <button class="remove" data-name="${n.replace(/"/g, "&quot;")}" title="Remove">✕</button></span>`;
+      }).join(" ")
+    : "";
+}
+
+$("addCategoryBtn").addEventListener("click", () => {
+  const name = $("catName").value.trim();
+  const keywords = $("catWords").value.split(",").map(w => w.trim().toLowerCase()).filter(w => w);
+
+  if (!name) { $("catStatus").textContent = "Type a name for the category first."; return; }
+  if (allCategoryNames().some(c => c.toLowerCase() === name.toLowerCase())) {
+    $("catStatus").textContent = `There is already a category called "${name}".`; return;
+  }
+
+  customCategories[name] = keywords;
+  saveCustomCategories();
+
+  // Re-sort anything that was in Extras, in case the new keywords match it
+  items.forEach(item => { if (item.category === "Extras") item.category = categorize(item.name); });
+
+  $("catName").value = "";
+  $("catWords").value = "";
+  $("catStatus").textContent = `Added "${name}". It now shows in every category list.`;
+  renderCustomList();
+  render();
+});
+
+$("customList").addEventListener("click", e => {
+  const name = e.target.dataset.name;
+  if (!name) return;
+  delete customCategories[name];
+  saveCustomCategories();
+  // Items that were in the removed category get sorted again
+  items.forEach(item => { if (item.category === name) item.category = categorize(item.name); });
+  $("catStatus").textContent = `Removed "${name}".`;
+  renderCustomList();
+  render();
+});
+
+renderCustomList();
 $("date").value = new Date().toISOString().slice(0, 10);

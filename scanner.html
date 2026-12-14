@@ -94,6 +94,7 @@
     main { text-align: center; }
     .row { justify-content: center; }
     table, th, td { text-align: left; }
+    .chip { display: inline-block; background: #EADDCA; border-radius: 999px; padding: 0.2rem 0.4rem 0.2rem 0.8rem; margin: 0.25rem; }
   </style>
 </head>
 <body>
@@ -123,6 +124,19 @@
         <textarea id="rawText" placeholder="The receipt text shows up here. You can also type or paste it."></textarea>
         <button class="secondary" id="parseBtn">Sort items</button>
       </details>
+    </section>
+
+    <section class="card" id="categories">
+      <h3>Categories</h3>
+      <p class="note">Built in: Food, Toiletries, Clothes and Extras. Add your own below. Keywords are words
+        on the receipt that should go in that category.</p>
+      <div class="fields">
+        <div><label for="catName">Category name</label><input id="catName" placeholder="e.g. School supplies"></div>
+        <div><label for="catWords">Keywords (optional, separated by commas)</label><input id="catWords" placeholder="e.g. pen, notebook, binder"></div>
+      </div>
+      <button class="secondary" id="addCategoryBtn">+ Add category</button>
+      <p id="catStatus" class="note"></p>
+      <div id="customList"></div>
     </section>
 
     <section class="card" id="results" hidden>
