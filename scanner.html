@@ -74,6 +74,7 @@
     .total span { font-size: 0.85rem; color: #52606d; }
     .total.grand { background: #002967; color: #fff; }
     .total.grand span { color: #cbd2d9; }
+    .note { margin-top: 0.75rem; color: #52606d; font-size: 0.95rem; }
     footer {
       background: #1f2933;
       color: #cbd2d9;
@@ -122,12 +123,18 @@
 
       <div id="totals"></div>
 
-      <h3>3. Download the spreadsheet</h3>
+      <h3>3. Save to a spreadsheet</h3>
       <div class="fields">
         <div><label for="store">Store</label><input id="store" placeholder="e.g. Target"></div>
         <div><label for="date">Date</label><input id="date" type="date"></div>
       </div>
-      <button id="downloadBtn">Download spreadsheet (.xlsx)</button>
+      <div class="row">
+        <button id="addToExcelBtn">Add to my Excel file</button>
+        <button class="secondary" id="downloadBtn">Download as a new spreadsheet</button>
+      </div>
+      <input type="file" id="excelInput" accept=".xlsx" hidden>
+      <p id="excelStatus" class="note">"Add to my Excel file" adds these items to the bottom of the Items sheet and
+        updates the Summary sheet with your running totals. Close the file in Excel first.</p>
     </section>
   </main>
 

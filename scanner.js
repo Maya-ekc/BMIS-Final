@@ -188,22 +188,94 @@ function renderTotals() {
     .join("") + `<div class="total grand"><span>All items</span><strong>$${grand.toFixed(2)}</strong></div>`;
 }
 
-// Step 4: download a spreadsheet (Excel .xlsx with two sheets: Items and Summary)
-$("downloadBtn").addEventListener("click", () => {
+// ---------- Step 4: spreadsheets ----------
+// Every spreadsheet uses two sheets:
+//   "Items"   - one row per item (Date, Store, Item, Category, Price)
+//   "Summary" - total spent in each category
+
+function receiptRows() {
   const store = $("store").value || "Receipt";
   const date = $("date").value || new Date().toISOString().slice(0, 10);
-
-  const itemRows = items.map(it => ({
+  return items.map(it => ({
     Date: date, Store: store, Item: it.name, Category: it.category, Price: Number(it.price.toFixed(2))
   }));
-  const totals = totalsByCategory();
+}
+
+// Add up every row in the Items sheet by category and (re)write the Summary sheet
+function updateSummary(book) {
+  const allRows = XLSX.utils.sheet_to_json(book.Sheets["Items"]);
+  const totals = { Food: 0, Toiletries: 0, Clothes: 0, Extras: 0 };
+  allRows.forEach(row => {
+    const category = totals.hasOwnProperty(row.Category) ? row.Category : "Extras";
+    totals[category] += Number(row.Price) || 0;
+  });
   const summaryRows = Object.entries(totals).map(([c, t]) => ({ Category: c, Total: Number(t.toFixed(2)) }));
   summaryRows.push({ Category: "All items", Total: Number(Object.values(totals).reduce((a, b) => a + b, 0).toFixed(2)) });
 
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  if (book.Sheets["Summary"]) book.Sheets["Summary"] = summarySheet;
+  else XLSX.utils.book_append_sheet(book, summarySheet, "Summary");
+}
+
+// Option A: download a brand new spreadsheet for just this receipt
+$("downloadBtn").addEventListener("click", () => {
   const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(itemRows), "Items");
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(summaryRows), "Summary");
-  XLSX.writeFile(book, `receipt-${date}.xlsx`);
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(receiptRows()), "Items");
+  updateSummary(book);
+  XLSX.writeFile(book, `receipt-${$("date").value}.xlsx`);
+});
+
+// Option B: add this receipt to the bottom of an Excel file you already have
+function addToBook(book) {
+  const rows = receiptRows();
+  if (book.Sheets["Items"]) {
+    // origin: -1 means "start on the first empty row at the bottom"
+    XLSX.utils.sheet_add_json(book.Sheets["Items"], rows, { skipHeader: true, origin: -1 });
+  } else {
+    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), "Items");
+  }
+  updateSummary(book);
+  return rows.length;
+}
+
+let excelFile = null; // the file you picked, remembered until you close the page
+
+$("addToExcelBtn").addEventListener("click", async () => {
+  if (!items.length) return;
+
+  // Chrome and Edge on a computer can save straight back into the same file
+  if (window.showOpenFilePicker) {
+    try {
+      if (!excelFile) {
+        [excelFile] = await showOpenFilePicker({
+          types: [{ description: "Excel file", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }]
+        });
+      }
+      const book = XLSX.read(await (await excelFile.getFile()).arrayBuffer());
+      const added = addToBook(book);
+      const writer = await excelFile.createWritable();   // browser asks permission the first time
+      await writer.write(XLSX.write(book, { bookType: "xlsx", type: "array" }));
+      await writer.close();
+      $("excelStatus").textContent = `Added ${added} items to ${excelFile.name}. Next time, just click the button again.`;
+    } catch (err) {
+      if (err.name === "AbortError") return; // closed the file picker
+      $("excelStatus").textContent = "Couldn't save. Make sure the file is closed in Excel, then try again.";
+      console.error(err);
+    }
+  } else {
+    // Other browsers (Safari, phones): pick the file, then download an updated copy
+    $("excelInput").click();
+  }
+});
+
+$("excelInput").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const book = XLSX.read(await file.arrayBuffer());
+  const added = addToBook(book);
+  XLSX.writeFile(book, file.name);
+  $("excelStatus").textContent = `Added ${added} items. Your browser downloaded the updated ${file.name}; replace your old file with it.`;
+  e.target.value = "";
 });
 
 $("date").value = new Date().toISOString().slice(0, 10);
