@@ -68,51 +68,74 @@
     main { text-align: center; }
     .row { justify-content: center; }
     table, th, td { text-align: left; }
-    /* Home page: problem on the left, two cards on the right */
-    .subtitle { color: #E8E1D8; font-size: 1rem; margin-top: 0.1rem; }
-    main.home {
-      max-width: 1100px;
-      display: grid;
-      grid-template-columns: 3fr 2fr;
-      gap: 1.5rem;
-      align-items: start;
+    /* Home page layout: name on top, problem on the left, two cards on the right */
+    main.home { max-width: 1150px; text-align: left; padding-top: 3.5rem; }
+    .title-row {
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.5rem 2rem;
+      border-bottom: 3px solid #722F37; padding-bottom: 0.6rem; margin-bottom: 2.5rem;
     }
-    main.home .card { margin-bottom: 0; }
+    .title-row h1 { font-size: 4rem; line-height: 1; color: #722F37; text-align: left; }
+    .course { font-size: 1.4rem; color: #52606d; }
+    .columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 2.5rem; align-items: start; }
+    .block { border-left: 5px solid #A95C68; padding: 0.2rem 0 0.2rem 1.4rem; margin-bottom: 1.75rem; }
+    .label { color: #A95C68; font-weight: 700; font-size: 1.15rem; }
+    .text { font-style: italic; color: #52606d; font-size: 1.15rem; }
     .side { display: flex; flex-direction: column; gap: 1.5rem; }
-    @media (max-width: 760px) { main.home { grid-template-columns: 1fr; } }
+    .big-card {
+      display: flex; flex-direction: column; gap: 0.4rem;
+      border-radius: 14px; padding: 1.75rem 2rem; color: #fff; text-decoration: none;
+      transition: transform 0.15s;
+    }
+    .big-card:hover { transform: translateY(-3px); }
+    .big-card.solution { background: #A95C68; }
+    .big-card.takeaways { background: #722F37; }
+    .card-number { font-weight: 700; font-size: 1.05rem; opacity: 0.9; }
+    .card-title { font-size: 2.6rem; font-weight: 700; line-height: 1.1; }
+    .card-text { font-size: 1.2rem; }
+    @media (max-width: 800px) {
+      .columns { grid-template-columns: 1fr; }
+      .title-row h1 { font-size: 3rem; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Maya Centeio</h1>
-    <p class="subtitle">BMIS Final Project</p>
-  </header>
-
   <main class="home">
-    <!-- LEFT: the problem statement -->
-    <section class="card" id="problem">
-      <h2>The Problem</h2>
-      <h3>The problem:</h3>
-      <p>Often times, even though people want to be able to track their budgeting, they often find it a menial task, as there is a lot of time spent entering in numbers and sorting and simply decide to abandon the task because it takes up too much of their time for the outcome to seem valuable.</p>
-      <h3>How I found it:</h3>
-      <p>I like to look at where I tend to spend my money and how much I'm spending, I think as a college student you often times has less money to spare or a stricter budget, and part of being able to fix old habits or create new ones around spending is being able to see where you're spending your money. I am definitely guilty of just spending and deciding tracking isn't something that matters as long as I'm not spending "too much," however I think that putting a numerical value on your spending is important, and I wanted to be able to take away the part of it that turns me away from doing it, which is the task of actually entering in all the data.</p>
-      <h3>What "fixed" looks like:</h3>
-      <p>My solution was to build a automated way to enter in receipts and load them into an excel document, and from there it is much easier to create any tables or infographics that can track your spending in certain categories, or any other information you want to get from analyzing your spending data.</p>
-    </section>
+    <!-- TOP: name and course, with a line under them -->
+    <div class="title-row">
+      <h1>Maya Centeio</h1>
+      <p class="course">BMIS 235 &middot; Final Project</p>
+    </div>
 
-    <!-- RIGHT: two cards -->
-    <div class="side">
-      <section class="card" id="solution">
-        <h2>The Solution</h2>
-        <p>Scan a receipt, sort it into categories, and send it to Excel.</p>
-        <a class="button" href="scanner.html">Open the Receipt Scanner</a>
-      </section>
+    <div class="columns">
+      <!-- LEFT: the problem statement -->
+      <div class="problem">
+        <div class="block">
+          <p class="label">The problem</p>
+          <p class="text">Often times, even though people want to be able to track their budgeting, they often find it a menial task, as there is a lot of time spent entering in numbers and sorting and simply decide to abandon the task because it takes up too much of their time for the outcome to seem valuable.</p>
+        </div>
+        <div class="block">
+          <p class="label">How I found it</p>
+          <p class="text">I like to look at where I tend to spend my money and how much I'm spending, I think as a college student you often times has less money to spare or a stricter budget, and part of being able to fix old habits or create new ones around spending is being able to see where you're spending your money. I am definitely guilty of just spending and deciding tracking isn't something that matters as long as I'm not spending "too much," however I think that putting a numerical value on your spending is important, and I wanted to be able to take away the part of it that turns me away from doing it, which is the task of actually entering in all the data.</p>
+        </div>
+        <div class="block">
+          <p class="label">What "fixed" looks like</p>
+          <p class="text">My solution was to build a automated way to enter in receipts and load them into an excel document, and from there it is much easier to create any tables or infographics that can track your spending in certain categories, or any other information you want to get from analyzing your spending data.</p>
+        </div>
+      </div>
 
-      <section class="card" id="takeaways">
-        <h2>Takeaways</h2>
-        <p>How it was used, whether it worked, and what changed.</p>
-        <a class="button" href="takeaways.html">Did it Work?</a>
-      </section>
+      <!-- RIGHT: two cards -->
+      <div class="side">
+        <a class="big-card solution" href="scanner.html">
+          <span class="card-number">Card 1</span>
+          <span class="card-title">The solution &rarr;</span>
+          <span class="card-text">Opens the Receipt Scanner. Scan a receipt, sort it into categories, and send it to Excel.</span>
+        </a>
+        <a class="big-card takeaways" href="takeaways.html">
+          <span class="card-number">Card 2</span>
+          <span class="card-title">Takeaways &rarr;</span>
+          <span class="card-text">How it was used, whether it worked, and what I changed after testing.</span>
+        </a>
+      </div>
     </div>
   </main>
 
