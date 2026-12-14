@@ -68,31 +68,52 @@
     main { text-align: center; }
     .row { justify-content: center; }
     table, th, td { text-align: left; }
+    /* Home page: problem on the left, two cards on the right */
+    .subtitle { color: #E8E1D8; font-size: 1rem; margin-top: 0.1rem; }
+    main.home {
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    main.home .card { margin-bottom: 0; }
+    .side { display: flex; flex-direction: column; gap: 1.5rem; }
+    @media (max-width: 760px) { main.home { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>BMIS Final Project</h1>
+    <h1>Maya Centeio</h1>
+    <p class="subtitle">BMIS Final Project</p>
   </header>
 
-  <main>
-    <!-- THE PROBLEM: link to the problem statement page -->
+  <main class="home">
+    <!-- LEFT: the problem statement -->
     <section class="card" id="problem">
       <h2>The Problem</h2>
-      <a class="button" href="problem.html" style="margin-top: 0;">Problem Statement</a>
+      <h3>The problem:</h3>
+      <p>Often times, even though people want to be able to track their budgeting, they often find it a menial task, as there is a lot of time spent entering in numbers and sorting and simply decide to abandon the task because it takes up too much of their time for the outcome to seem valuable.</p>
+      <h3>How I found it:</h3>
+      <p>I like to look at where I tend to spend my money and how much I'm spending, I think as a college student you often times has less money to spare or a stricter budget, and part of being able to fix old habits or create new ones around spending is being able to see where you're spending your money. I am definitely guilty of just spending and deciding tracking isn't something that matters as long as I'm not spending "too much," however I think that putting a numerical value on your spending is important, and I wanted to be able to take away the part of it that turns me away from doing it, which is the task of actually entering in all the data.</p>
+      <h3>What "fixed" looks like:</h3>
+      <p>My solution was to build a automated way to enter in receipts and load them into an excel document, and from there it is much easier to create any tables or infographics that can track your spending in certain categories, or any other information you want to get from analyzing your spending data.</p>
     </section>
 
-    <!-- THE SOLUTION: the tool -->
-    <section class="card" id="solution">
-      <h2>The Solution</h2>
-      <p><a class="button" href="scanner.html">Open the Receipt Scanner</a></p>
-    </section>
+    <!-- RIGHT: two cards -->
+    <div class="side">
+      <section class="card" id="solution">
+        <h2>The Solution</h2>
+        <p>Scan a receipt, sort it into categories, and send it to Excel.</p>
+        <a class="button" href="scanner.html">Open the Receipt Scanner</a>
+      </section>
 
-    <!-- TAKEAWAYS: link to the Did It Work? page -->
-    <section class="card" id="takeaways">
-      <h2>Takeaways</h2>
-      <a class="button" href="takeaways.html" style="margin-top: 0;">Did it Work?</a>
-    </section>
+      <section class="card" id="takeaways">
+        <h2>Takeaways</h2>
+        <p>How it was used, whether it worked, and what changed.</p>
+        <a class="button" href="takeaways.html">Did it Work?</a>
+      </section>
+    </div>
   </main>
 
   <footer>
