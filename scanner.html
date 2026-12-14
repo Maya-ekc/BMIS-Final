@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Receipt Scanner | BMIS Final Project</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1f2933;
+      background: #f7f8fa;
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #002967;
+      color: #fff;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 600; }
+    header a { color: #fff; }
+    main {
+      flex: 1;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+    h2 { font-size: 2rem; line-height: 1.2; margin-bottom: 0.5rem; }
+    .lead { color: #52606d; margin-bottom: 2rem; }
+    .card {
+      background: #fff;
+      border: 1px solid #e4e7eb;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h3 { margin-bottom: 0.75rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+    button, .upload {
+      background: #002967;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.6rem 1.1rem;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button.secondary { background: #e4e7eb; color: #1f2933; }
+    .upload input { display: none; }
+    #preview { max-width: 100%; max-height: 300px; margin-top: 1rem; border-radius: 6px; }
+    #status { margin-top: 0.75rem; color: #52606d; }
+    details { margin-top: 1rem; }
+    textarea { width: 100%; height: 180px; margin: 0.5rem 0; font-family: monospace; padding: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+    th { text-align: left; font-size: 0.9rem; color: #52606d; padding: 0.4rem; }
+    td { padding: 0.3rem 0.4rem; border-top: 1px solid #e4e7eb; }
+    td input, td select, .fields input {
+      width: 100%; padding: 0.4rem; border: 1px solid #cbd2d9; border-radius: 4px; font-size: 0.95rem;
+    }
+    td:nth-child(3) { width: 110px; }
+    td:nth-child(2) { width: 140px; }
+    button.remove { background: none; color: #9aa5b1; padding: 0.3rem 0.5rem; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+    .fields label { font-size: 0.9rem; color: #52606d; }
+    #totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+    .total { background: #f7f8fa; border-radius: 6px; padding: 0.75rem; display: flex; flex-direction: column; }
+    .total span { font-size: 0.85rem; color: #52606d; }
+    .total.grand { background: #002967; color: #fff; }
+    .total.grand span { color: #cbd2d9; }
+    footer {
+      background: #1f2933;
+      color: #cbd2d9;
+      text-align: center;
+      padding: 1.25rem 2rem;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BMIS Final Project</h1>
+    <a href="index.html">Home</a>
+  </header>
+
+  <main>
+    <h2>Receipt Scanner</h2>
+    <p class="lead">Take a photo of a store receipt. The page reads each item, sorts it into
+      Food, Toiletries, Clothes or Extras, and gives you a spreadsheet.</p>
+
+    <section class="card">
+      <h3>1. Scan a receipt</h3>
+      <div class="row">
+        <label class="upload">Take or upload photo
+          <input type="file" id="photo" accept="image/*" capture="environment">
+        </label>
+        <button class="secondary" id="sampleBtn">Try a sample receipt</button>
+      </div>
+      <img id="preview" alt="Receipt preview" hidden>
+      <p id="status">Tip: lay the receipt flat, in good light, and fill the frame.</p>
+
+      <details>
+        <summary>See or fix the text the scanner read</summary>
+        <textarea id="rawText" placeholder="The receipt text shows up here. You can also type or paste it."></textarea>
+        <button class="secondary" id="parseBtn">Sort items</button>
+      </details>
+    </section>
+
+    <section class="card" id="results" hidden>
+      <h3>2. Check the categories</h3>
+      <table>
+        <thead><tr><th>Item</th><th>Category</th><th>Price ($)</th><th></th></tr></thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+      <button class="secondary" id="addBtn">+ Add item</button>
+
+      <div id="totals"></div>
+
+      <h3>3. Download the spreadsheet</h3>
+      <div class="fields">
+        <div><label for="store">Store</label><input id="store" placeholder="e.g. Target"></div>
+        <div><label for="date">Date</label><input id="date" type="date"></div>
+      </div>
+      <button id="downloadBtn">Download spreadsheet (.xlsx)</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Maya</p>
+  </footer>
+
+  <!-- Tesseract.js reads text from images; SheetJS writes Excel files. Both are free libraries. -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="scanner.js"></script>
+</body>
+</html>

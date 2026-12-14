@@ -1,0 +1,209 @@
+// Receipt Scanner
+// 1. Read the receipt photo with Tesseract.js (OCR = turning a picture into text)
+// 2. Pull out each line that ends in a price
+// 3. Sort each item into a category using keyword lists
+// 4. Let the user fix anything, then download a spreadsheet
+
+// ---------- Step 3: category keywords ----------
+// If an item name contains one of these words, it goes in that category.
+// Anything that matches nothing goes in "Extras". Add your own words here!
+const CATEGORIES = {
+  Food: [
+    "milk", "mlk", "bread", "egg", "cheese", "butter", "yogurt", "yogrt", "apple", "banana", "bnna",
+    "orange", "grape", "berry", "lettuce", "tomato", "potato", "onion", "carrot", "avocado", "produce",
+    "chicken", "beef", "pork", "turkey", "ham", "bacon", "fish", "salmon", "tuna", "shrimp", "meat",
+    "rice", "pasta", "noodle", "cereal", "oat", "flour", "sugar", "salt", "sauce", "soup", "bean",
+    "chip", "cracker", "cookie", "candy", "chocolate", "snack", "pizza", "frozen", "ice cream",
+    "coffee", "tea", "juice", "soda", "water", "drink", "fruit", "veg", "peanut", "jam", "honey",
+    "bagel", "tortilla", "cream", "sandwich", "deli", "bakery", "muffin", "granola", "bar"
+  ],
+  Toiletries: [
+    "shampoo", "shamp", "conditioner", "cond", "soap", "body wash", "toothpaste", "tooth", "floss",
+    "mouthwash", "deodorant", "deod", "lotion", "razor", "shave", "tissue", "toilet", "tp ",
+    "paper towel", "cotton", "q-tip", "tampon", "pad", "sunscreen", "spf", "makeup", "mascara",
+    "lipstick", "lip balm", "chapstick", "hair", "brush", "comb", "bandage", "band-aid", "vitamin",
+    "medicine", "tylenol", "advil", "ibuprofen", "contact", "wipes", "sanitizer", "dove", "colgate",
+    "crest", "listerine", "cerave"
+  ],
+  Clothes: [
+    "shirt", "tee", "t-shirt", "top", "blouse", "sweater", "hoodie", "sweatshirt", "jacket", "coat",
+    "pants", "jeans", "shorts", "skirt", "dress", "legging", "sock", "underwear", "bra", "pajama",
+    "shoe", "sneaker", "boot", "sandal", "slipper", "hat", "cap", "beanie", "scarf", "glove",
+    "belt", "tank", "jogger", "apparel", "clothing"
+  ]
+};
+
+// Lines that have a price but are NOT items (totals, tax, payment, etc.)
+const SKIP_WORDS = [
+  "subtotal", "sub total", "total", "tax", "balance", "change", "cash", "visa", "mastercard",
+  "debit", "credit", "amex", "tender", "payment", "savings", "you saved", "discount", "coupon",
+  "auth", "approved", "rounding"
+];
+
+function categorize(itemName) {
+  const name = itemName.toLowerCase();
+  for (const category in CATEGORIES) {
+    for (const word of CATEGORIES[category]) {
+      // \b means the keyword must start a word, so "oat" matches "OATMEAL" but not "COAT"
+      if (new RegExp("\\b" + word.trim()).test(name)) return category;
+    }
+  }
+  return "Extras";
+}
+
+// ---------- Step 2: turn receipt text into items ----------
+// A receipt line usually looks like:  "BANANAS 1.29"  or  "SHAMPOO   $4.99 T"
+function parseReceipt(text) {
+  const items = [];
+  const priceAtEnd = /^(.*?)[\s$]+(-?\d+[.,]\d{2})\s*[A-Z]{0,2}\s*$/;
+
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    const match = line.match(priceAtEnd);
+    if (!match) continue;
+
+    const name = match[1].replace(/[^A-Za-z0-9 &'\-]/g, " ").replace(/\s+/g, " ").trim();
+    const price = parseFloat(match[2].replace(",", "."));
+    const lower = name.toLowerCase();
+
+    if (name.length < 2) continue;                              // junk line
+    if (SKIP_WORDS.some(w => lower.includes(w))) continue;      // totals, tax, payment
+    if (price <= 0) continue;                                   // refunds / discounts
+
+    items.push({ name, price, category: categorize(name) });
+  }
+  return items;
+}
+
+// ---------- Page wiring ----------
+let items = [];
+const $ = id => document.getElementById(id);
+
+// Step 1: read the photo
+$("photo").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  $("preview").src = URL.createObjectURL(file);
+  $("preview").hidden = false;
+  $("status").textContent = "Reading receipt... (this can take 10-30 seconds)";
+
+  try {
+    const result = await Tesseract.recognize(file, "eng", {
+      logger: m => {
+        if (m.status === "recognizing text") {
+          $("status").textContent = `Reading receipt... ${Math.round(m.progress * 100)}%`;
+        }
+      }
+    });
+    $("rawText").value = result.data.text;
+    useText(result.data.text);
+  } catch (err) {
+    $("status").textContent = "Could not read that image. Try a clearer, flatter photo, or type the text below.";
+    console.error(err);
+  }
+});
+
+$("parseBtn").addEventListener("click", () => useText($("rawText").value));
+
+$("sampleBtn").addEventListener("click", () => {
+  const sample = `CAMPUS MARKET
+12/14/2026  3:42 PM
+BANANAS          1.29
+2% MILK GAL      3.49
+WHEAT BREAD      2.99
+DOVE BODY WASH   7.99 T
+COLGATE TOOTHPASTE 3.79 T
+GRAPHIC TEE     12.00 T
+ATHLETIC SOCKS 3PK 8.50 T
+PHONE CHARGER   15.99 T
+BIRTHDAY CARD    4.25 T
+SUBTOTAL        60.29
+TAX              4.89
+TOTAL           65.18
+VISA            65.18`;
+  $("rawText").value = sample;
+  useText(sample);
+});
+
+$("addBtn").addEventListener("click", () => {
+  items.push({ name: "New item", price: 0, category: "Extras" });
+  render();
+});
+
+function useText(text) {
+  items = parseReceipt(text);
+  $("status").textContent = items.length
+    ? `Found ${items.length} items. Check the categories, then download.`
+    : "No items with prices found. Edit the text below and press \"Sort items\".";
+  render();
+}
+
+// Show the table + category totals
+function render() {
+  const tbody = $("itemsBody");
+  tbody.innerHTML = "";
+  const options = [...Object.keys(CATEGORIES), "Extras"];
+
+  items.forEach((item, i) => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><input value="${item.name.replace(/"/g, "&quot;")}" data-i="${i}" data-field="name"></td>
+      <td><select data-i="${i}" data-field="category">
+        ${options.map(c => `<option ${c === item.category ? "selected" : ""}>${c}</option>`).join("")}
+      </select></td>
+      <td><input type="number" step="0.01" value="${item.price.toFixed(2)}" data-i="${i}" data-field="price"></td>
+      <td><button class="remove" data-i="${i}" title="Remove">✕</button></td>`;
+    tbody.appendChild(row);
+  });
+
+  $("results").hidden = items.length === 0;
+  renderTotals();
+}
+
+// Keep the items list in sync when the user edits the table
+$("itemsBody").addEventListener("input", e => {
+  const { i, field } = e.target.dataset;
+  if (i === undefined) return;
+  items[i][field] = field === "price" ? (parseFloat(e.target.value) || 0) : e.target.value;
+  renderTotals();
+});
+$("itemsBody").addEventListener("click", e => {
+  if (e.target.classList.contains("remove")) {
+    items.splice(e.target.dataset.i, 1);
+    render();
+  }
+});
+
+function totalsByCategory() {
+  const totals = { Food: 0, Toiletries: 0, Clothes: 0, Extras: 0 };
+  items.forEach(item => { totals[item.category] += item.price; });
+  return totals;
+}
+
+function renderTotals() {
+  const totals = totalsByCategory();
+  const grand = Object.values(totals).reduce((a, b) => a + b, 0);
+  $("totals").innerHTML = Object.entries(totals)
+    .map(([c, t]) => `<div class="total"><span>${c}</span><strong>$${t.toFixed(2)}</strong></div>`)
+    .join("") + `<div class="total grand"><span>All items</span><strong>$${grand.toFixed(2)}</strong></div>`;
+}
+
+// Step 4: download a spreadsheet (Excel .xlsx with two sheets: Items and Summary)
+$("downloadBtn").addEventListener("click", () => {
+  const store = $("store").value || "Receipt";
+  const date = $("date").value || new Date().toISOString().slice(0, 10);
+
+  const itemRows = items.map(it => ({
+    Date: date, Store: store, Item: it.name, Category: it.category, Price: Number(it.price.toFixed(2))
+  }));
+  const totals = totalsByCategory();
+  const summaryRows = Object.entries(totals).map(([c, t]) => ({ Category: c, Total: Number(t.toFixed(2)) }));
+  summaryRows.push({ Category: "All items", Total: Number(Object.values(totals).reduce((a, b) => a + b, 0).toFixed(2)) });
+
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(itemRows), "Items");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(summaryRows), "Summary");
+  XLSX.writeFile(book, `receipt-${date}.xlsx`);
+});
+
+$("date").value = new Date().toISOString().slice(0, 10);
