@@ -223,20 +223,38 @@ function receiptRows() {
   }));
 }
 
-// Add up every row in the Items sheet by category and (re)write the Summary sheet
+// (Re)write the Summary sheet. Each total is a live Excel SUMIF formula, for example
+//   =SUMIF(Items!D:D, A2, Items!E:E)
+// which means: add up the Price column (E) on the Items sheet for every row whose
+// Category column (D) matches the category name in A2. Excel keeps it up to date.
 function updateSummary(book) {
-  const allRows = XLSX.utils.sheet_to_json(book.Sheets["Items"]);
+  const itemsSheet = book.Sheets["Items"];
+  const allRows = XLSX.utils.sheet_to_json(itemsSheet);
+
+  // Find which columns hold Category and Price (D and E in files made by this page)
+  const headers = XLSX.utils.sheet_to_json(itemsSheet, { header: 1 })[0] || [];
+  const catCol = XLSX.utils.encode_col(Math.max(headers.indexOf("Category"), 0));
+  const priceCol = XLSX.utils.encode_col(Math.max(headers.indexOf("Price"), 0));
+
+  // Every category: the ones on this page plus any already in the file
   const totals = emptyTotals();
   allRows.forEach(row => {
     const category = row.Category || "Extras";
     totals[category] = (totals[category] || 0) + (Number(row.Price) || 0);
   });
-  const summaryRows = Object.entries(totals).map(([c, t]) => ({ Category: c, Total: Number(t.toFixed(2)) }));
-  summaryRows.push({ Category: "All items", Total: Number(Object.values(totals).reduce((a, b) => a + b, 0).toFixed(2)) });
+  const categories = Object.keys(totals);
 
-  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
-  if (book.Sheets["Summary"]) book.Sheets["Summary"] = summarySheet;
-  else XLSX.utils.book_append_sheet(book, summarySheet, "Summary");
+  const sheet = XLSX.utils.aoa_to_sheet([["Category", "Total"], ...categories.map(c => [c, 0]), ["All items", 0]]);
+  categories.forEach((c, i) => {
+    const row = i + 2; // row 1 is the header
+    sheet["B" + row] = { t: "n", f: `SUMIF(Items!${catCol}:${catCol},A${row},Items!${priceCol}:${priceCol})`, v: Number(totals[c].toFixed(2)), z: "$#,##0.00" };
+  });
+  const last = categories.length + 1;
+  const grand = Object.values(totals).reduce((a, b) => a + b, 0);
+  sheet["B" + (last + 1)] = { t: "n", f: `SUM(B2:B${last})`, v: Number(grand.toFixed(2)), z: "$#,##0.00" };
+
+  if (book.Sheets["Summary"]) book.Sheets["Summary"] = sheet;
+  else XLSX.utils.book_append_sheet(book, sheet, "Summary");
 }
 
 // Option A: download a brand new spreadsheet for just this receipt
