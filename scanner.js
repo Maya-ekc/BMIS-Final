@@ -346,5 +346,115 @@ $("customList").addEventListener("click", e => {
   render();
 });
 
+// ---------- Monthly budget breakdown ----------
+// Load an Excel file made by the scanner (Items sheet: Date, Store, Item, Category, Price)
+// and add up spending for each month, split by category.
+
+const CHART_COLORS = ["#722F37", "#A95C68", "#D9A5A0", "#8C6D46", "#C9A66B", "#5E7C6B", "#4F6D8A", "#9B8BB4", "#7A7A7A"];
+let monthlyRows = []; // kept so the breakdown can be downloaded
+
+// Turn whatever is in the Date column into "2026-12" (year-month)
+function monthOf(value) {
+  if (value instanceof Date) return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`;
+  if (typeof value === "number") {                     // Excel stores dates as numbers
+    const d = XLSX.SSF.parse_date_code(value);
+    return `${d.y}-${String(d.m).padStart(2, "0")}`;
+  }
+  const text = String(value || "").trim();
+  let m = text.match(/^(\d{4})-(\d{1,2})/);           // 2026-12-14
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
+  m = text.match(/^(\d{1,2})\/\d{1,2}\/(\d{2,4})/);    // 12/14/2026
+  if (m) return `${m[2].length === 2 ? "20" + m[2] : m[2]}-${m[1].padStart(2, "0")}`;
+  return null;
+}
+
+function monthName(ym) {
+  const [y, m] = ym.split("-");
+  return new Date(Number(y), Number(m) - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
+}
+
+function buildBreakdown(rows) {
+  const months = {};                                   // { "2026-12": { Food: 12.5, ... } }
+  const categories = new Set(allCategoryNames());
+  let skipped = 0;
+  rows.forEach(row => {
+    const month = monthOf(row.Date);
+    const price = Number(row.Price);
+    if (!month || isNaN(price)) { skipped++; return; }
+    const category = row.Category || "Extras";
+    categories.add(category);
+    months[month] = months[month] || {};
+    months[month][category] = (months[month][category] || 0) + price;
+  });
+  // Only show categories that were actually used
+  const used = [...categories].filter(c => Object.values(months).some(m => m[c]));
+  return { months, categories: used, skipped };
+}
+
+function showBreakdown({ months, categories, skipped }) {
+  const monthKeys = Object.keys(months).sort();
+  if (!monthKeys.length) {
+    $("budgetStatus").textContent = "No rows with a Date and Price were found. Use a file made by this scanner.";
+    $("budgetResult").innerHTML = "";
+    $("budgetDownloadBtn").hidden = true;
+    return;
+  }
+  const color = c => CHART_COLORS[categories.indexOf(c) % CHART_COLORS.length];
+  const totalOf = m => categories.reduce((sum, c) => sum + (months[m][c] || 0), 0);
+  const biggest = Math.max(...monthKeys.map(totalOf));
+
+  // Legend
+  let html = `<div class="legend">${categories.map(c =>
+    `<span><i style="background:${color(c)}"></i>${c}</span>`).join("")}</div>`;
+
+  // One bar per month, split into colored pieces for each category
+  html += monthKeys.map(m => {
+    const total = totalOf(m);
+    const pieces = categories.filter(c => months[m][c]).map(c =>
+      `<div style="width:${(months[m][c] / total) * 100}%;background:${color(c)}" title="${c}: $${months[m][c].toFixed(2)}"></div>`
+    ).join("");
+    return `<div class="month-row">
+      <div class="month-label">${monthName(m)} <strong>$${total.toFixed(2)}</strong></div>
+      <div class="bar" style="width:${(total / biggest) * 100}%">${pieces}</div>
+    </div>`;
+  }).join("");
+
+  // Table with the exact numbers
+  monthlyRows = monthKeys.map(m => {
+    const row = { Month: monthName(m) };
+    categories.forEach(c => { row[c] = Number((months[m][c] || 0).toFixed(2)); });
+    row.Total = Number(totalOf(m).toFixed(2));
+    return row;
+  });
+  html += `<table class="budget-table"><thead><tr><th>Month</th>${categories.map(c => `<th>${c}</th>`).join("")}<th>Total</th></tr></thead><tbody>
+    ${monthlyRows.map(r => `<tr><td>${r.Month}</td>${categories.map(c => `<td>$${r[c].toFixed(2)}</td>`).join("")}<td><strong>$${r.Total.toFixed(2)}</strong></td></tr>`).join("")}
+  </tbody></table>`;
+
+  $("budgetResult").innerHTML = html;
+  $("budgetStatus").textContent = `Showing ${monthKeys.length} month${monthKeys.length > 1 ? "s" : ""}.` +
+    (skipped ? ` ${skipped} row${skipped > 1 ? "s" : ""} without a date or price were left out.` : "");
+  $("budgetDownloadBtn").hidden = false;
+}
+
+$("budgetFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const book = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+    const sheet = book.Sheets["Items"] || book.Sheets[book.SheetNames[0]];
+    showBreakdown(buildBreakdown(XLSX.utils.sheet_to_json(sheet)));
+  } catch (err) {
+    $("budgetStatus").textContent = "Couldn't read that file. Make sure it's an Excel (.xlsx) file.";
+    console.error(err);
+  }
+  e.target.value = "";
+});
+
+$("budgetDownloadBtn").addEventListener("click", () => {
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(monthlyRows), "Monthly");
+  XLSX.writeFile(book, "monthly-budget-breakdown.xlsx");
+});
+
 renderCustomList();
 $("date").value = new Date().toISOString().slice(0, 10);

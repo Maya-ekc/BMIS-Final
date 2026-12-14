@@ -95,6 +95,15 @@
     .row { justify-content: center; }
     table, th, td { text-align: left; }
     .chip { display: inline-block; background: #EADDCA; border-radius: 999px; padding: 0.2rem 0.4rem 0.2rem 0.8rem; margin: 0.25rem; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1rem; margin: 1rem 0; font-size: 0.95rem; }
+    .legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: middle; }
+    .month-row { margin-bottom: 0.9rem; text-align: left; }
+    .month-label { margin-bottom: 0.2rem; }
+    .month-label strong { float: right; }
+    .bar { display: flex; height: 1.4rem; border-radius: 4px; overflow: hidden; min-width: 2px; }
+    .bar div + div { border-left: 2px solid #E8E1D8; }
+    .budget-table { margin-top: 1rem; font-size: 0.95rem; display: block; overflow-x: auto; }
+    .budget-table th, .budget-table td { padding: 0.35rem 0.5rem; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -161,6 +170,20 @@
       <input type="file" id="excelInput" accept=".xlsx" hidden>
       <p id="excelStatus" class="note">"Add to my Excel file" adds these items to the bottom of the Items sheet and
         updates the Summary sheet with your running totals. Close the file in Excel first.</p>
+    </section>
+
+    <section class="card" id="budget">
+      <h3>4. Monthly budget breakdown</h3>
+      <p class="note">Load the Excel file you've been adding receipts to. You'll see how much you spent
+        each month and how it splits across your categories.</p>
+      <div class="row">
+        <label class="upload">Load Excel file
+          <input type="file" id="budgetFile" accept=".xlsx">
+        </label>
+        <button class="secondary" id="budgetDownloadBtn" hidden>Download breakdown (.xlsx)</button>
+      </div>
+      <p id="budgetStatus" class="note"></p>
+      <div id="budgetResult"></div>
     </section>
   </main>
 
